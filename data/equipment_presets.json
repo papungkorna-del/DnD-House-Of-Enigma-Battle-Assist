@@ -1,0 +1,49 @@
+{
+    "Iron Sword of Aurei": {
+        "slot":   "weapon",
+        "str":    2,
+        "skills": ["Slash"]
+    },
+
+    "Iron Shield of Aurei": {
+        "slot":   "weapon",
+        "stg":    5,
+        "skills": ["Iron Guard"]
+    },
+
+    "Goblin Spear": {
+        "slot":   "weapon",
+        "str":    1,
+        "skills": ["Pierce"]
+    },
+
+    "Goblin Wand": {
+        "slot":   "weapon",
+        "img":    1,
+        "skills": ["Cast"]
+    },
+
+    "Goblin Wooden Shield": {
+        "slot":   "weapon",
+        "stg":    2,
+        "img":    1,
+        "skills": ["Wooden Guard"]
+    },
+
+    "Blutdurst Dagger": {
+        "slot":        "weapon",
+        "str":         3,
+        "skills":      ["Blood Cleave"],
+        "passives":    [{"type": "Bloodthirst Desire I"}],
+        "description": "A twisted grey blade, black hilt wrapped in dirty bandages, a skull at the pommel. When drawn, a faint blood-red aura seeps out — and something unseen begins to wail. Forged by devotees of the Desire Path [Blood], bound with the souls of lesser spirits into a single ritual blade."
+    },
+
+    "Ventiqua Magical Wand": {
+    "slot":   "weapon",
+    "img":    3,
+    "skills": ["Venti Magical Arts : Wind Force", "Ventiqua Magical Arts : Gale Storm, Flooding Wave"],
+    "passives": [{"type": "Aqua Magical Arts : Stream Guard"}],
+    "description": "Carved from strange dark-blue wood, its tip a sharp shard of azure. The curved head cradles a water crystal, glowing with a calm aura that hides a storm's fury within. When held, swirling currents of water coil around the wielder like a living barrier. Forged in the late Third Era by mermaids and humans united against an unknown threat. When that war ended, the staves vanished — some sank into the depths of the ocean, others passed quietly from hand to hand through the ages. This is one of them."
+    }
+
+}

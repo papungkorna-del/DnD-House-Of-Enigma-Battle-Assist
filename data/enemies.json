@@ -1,0 +1,138 @@
+{
+    "Spear Goblin": {
+        "hp": 30, 
+        "speed": 10, 
+        "stg": 20, 
+        "str": 8, 
+        "sanity": 30,
+        "skills": ["Pierce"], 
+        "ai": "aggressive"
+    },
+    "Archer Goblin": {"hp": 20, "speed": 11, "stg": 20, "str": 8, "sanity": 30, "skills": ["Pierce"], "ai": "tactical", "passives": [{"type": "Ranger"}]},
+
+    "Mage Goblin": {"hp": 15, "speed": 12, "stg": 20, "str": 0, "img": 10, "sanity": 30, "skills": ["Cast", "Natural Heal"], "ai": "aggressive"},
+
+    "Orc": {"hp": 250, "speed": 4, "stg": 20, "str": 8, "sanity": 30, "skills": ["Slash"], "ai": "berserker"},
+
+    "Slime": {"hp": 5, "speed": 3, "stg": 20, "str": 8, "sanity": 30, "skills": ["Slash"], "ai": "aggressive"},
+    
+    "Scarlet Wolf": {
+        "hp": 35,
+        "speed":  8,
+        "stg":    20,
+        "sanity": 30,
+        "str":    6,
+        "img":    1,
+        "skills": ["Slash", "Blood Howl", "Bite for Blood"],
+        "ai":     "aggressive",
+        "passives": [
+            {"type": "Yearning_Thirst"},
+            {"type": "Night_Hunt"},
+            {"type": "???"}
+        ]
+    },
+    "Alpha Scarlet Wolf": {
+    "hp":     50,
+    "speed":  10,
+    "stg":    20,
+    "sanity": 40,
+    "str":    8,
+    "img":    4,
+    "skills": ["Slash", "Blood Howl", "Bite for Blood", "Mark for Desire [Blood]", "Final Hunt : Bloodthirst Rush down"],
+    "ai":     "aggressive",
+    "passives": [
+        {"type": "Desire for Blood"},
+        {"type": "The Alpha"},
+        {"type": "Yearning Thirst"},
+        {"type": "Night Hunt : Alpha"},
+        {"type": "???"}
+    ]
+    },
+
+    "Corrupted Corpse": {
+    "hp":     60,
+    "speed":  7,
+    "stg":    0,
+    "sanity": 0,
+    "str":    8,
+    "img":    7,
+    "skills": ["Tear and Torn", "Arm Ripping Rush", "Sacrifice for The Culprit : [Corrupted Corpse]"],
+    "ai":     "aggressive",
+    "passives": [
+        {"type": "Pseudo_Chaos_Corruption"},
+        {"type": "Undying_Resonance"},
+        {"type": "Prelude_To_Corrosion"}
+    ]
+    },
+
+    "Twisted Remain": {
+    "hp":     100,
+    "speed":  9,
+    "stg":    0,
+    "sanity": 0,
+    "str":    12,
+    "img":    2,
+    "skills": [
+        "Flesh Ripping",
+        "Remnant Brawl",
+        "Only The Twisted Remains",
+        "Corpse Consuming",
+        "Sacrifice to The Culprit : [Twisted Remain]"
+    ],
+    "ai":     "aggressive",
+    "passives": [
+        {"type": "Pseudo_Chaos_Corruption"},
+        {"type": "Undying_Resonance"},
+        {"type": "The_Chaosborn"}
+    ]
+    },
+        "Chaos Core : Fractured Statue of The Culprit": {
+        "hp":     140,
+        "speed":  10,
+        "stg":    80,
+        "sanity": 50,
+        "str":    12,
+        "img":    12,
+        "skills": [
+            "Ruptured Pierce",
+            "Roots of its own",
+            "Tremorous Calling",
+            "Twisted Consequence"
+        ],
+        "ai": "tactical",
+        "passives": [
+            {"type": "Pseudo_Chaos_Corruption"},
+            {"type": "His_Portrait_and_Reflection"},
+            {"type": "Maximum_Chaos_Terrain_Distortion"},
+            {"type": "Overturn_I"}
+        ]
+    },
+
+    "Chaos Core : Reflection of The Culprit": {
+        "hp":     140,    
+        "speed":  10,
+        "stg":    80,
+        "sanity": 50,
+        "str":    12,
+        "img":    12,
+        "skills": [
+            "Apertura de la Masacre : Realizar",
+            "Empuje de raices",
+            "Cortes Extendidos",
+            "Lodo Escalonado Rapido",
+            "Ellas Sangre, Yo la Consumo",
+            "Tu Sentencia",
+            "Massacre Climax: Juego de rapiere diabolico",
+            "Masacre Final: El movimiento de conclusion"
+        ],
+        "ai": "tactical",
+        "passives": [
+            {"type": "Fractured_Core_Damaged_Reflection"},
+            {"type": "A_Bloody_Rapier_of_Corrupted_Nature"},
+            {"type": "A_Dark_Velvet_Suit"},
+            {"type": "Personal_Judgement"},
+            {"type": "Looming_Despair_II"},
+            {"type": "Overturn_II"}
+        ]
+    }
+}

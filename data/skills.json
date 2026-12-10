@@ -1,0 +1,389 @@
+{
+
+
+    "Pierce": {"type": "single", "scale": {"str": 1.0}, "sanity": 10, "ap_cost": 1, "ai_weight": 1},
+    "Slash":  {"type": "single", "scale": {"str": 1.0}, "sanity": 10, "ap_cost": 1, "ai_weight": 1},
+    "Cast":   {"type": "single", "scale": {"img": 1.0}, "sanity": 10, "ap_cost": 1, "ai_weight": 2},
+
+
+    "Natural Heal": {
+    "type":      "heal_ally",
+    "sanity":    10,
+    "healHP":    10,
+    "healSTG":   5,
+    "ai_weight": 2
+    },
+
+
+    "Blood Howl": {
+    "type":        "aoe",
+    "sanity_gain": 20,
+    "ap_cost":     1,
+    "ai_weight":   2,
+    "effect":      {"type": "sanity_drain", "value": 1, "duration": 5, "kind": "dot"},
+    "self_buff":   {"type": "stat_boost", "stat": ["str", "img"], "value": 2, "duration": 2}
+},
+
+    "Bite for Blood": {
+        "type":      "single",
+        "scale":     {"str": 1, "img": 1},
+        "sanity":    15,
+        "ap_cost":   1,
+        "ai_weight": 3,
+        "req":       "Blood Howl",
+        "effect":    {"type": "bleed", "value": 2, "duration": 3, "kind": "dot", "stack": 1}
+    },
+
+    "Mark for Desire [Blood]": {
+    "type":      "aoe_3",
+    "scale":     {"str": 0.0},
+    "sanity":    10,
+    "ap_cost":   1,
+    "ai_weight": 2,
+    "req":       "Blood Howl",
+    "effect":    {"type": "desire_acceleration", "value": 1, "duration": 1, "kind": "special", "stack": 1}
+},
+
+    "Final Hunt : Bloodthirst Rush down": {
+        "type":      "aoe_3",
+        "sanity":    999,
+        "ap_cost":   999,
+        "ai_weight": 10,
+        "req":       "Blood Howl",
+        "once_per_battle": true,
+        "hp_threshold":    0.3,
+        "effect": [
+            {"type": "bind",               "value": 2, "duration": 2, "kind": "debuff"},
+            {"type": "bleed",              "value": 3, "duration": 3, "kind": "dot", "stack": 3},
+            {"type": "desire_acceleration","value": 1, "duration": 1, "kind": "special", "stack": 1}
+        ]
+    },
+
+
+    "Tear and Torn": {
+        "type":      "single",
+        "scale":     {"str": 1.0},
+        "sanity":    10,
+        "ap_cost":   1,
+        "ai_weight": 2
+    },
+
+    "Arm Ripping Rush": {
+        "type":      "aoe_3",
+        "scale":     {"str": 0.5},
+        "sanity":    15,
+        "ap_cost":   1,
+        "ai_weight": 3,
+        "self_damage_percent": 0.05
+    },
+
+    "Sacrifice for The Culprit : [Corrupted Corpse]": {
+        "type":      "aoe",
+        "scale":     {"img": 1.0},
+        "sanity":    0,
+        "ap_cost":   0,
+        "ai_weight": 0,                
+        "effect":    {"type": "sanity_drain", "value": 15, "duration": 1, "kind": "dot"},
+        "self_kill":  true            
+    },
+
+
+    "Flesh Ripping": {
+        "type":      "single",
+        "scale":     {"str": 1.0, "img": 1.0},
+        "sanity":    0,
+        "ap_cost":   1,
+        "ai_weight": 3,
+        "effect":    {"type": "bleed", "value": 1, "duration": 3, "kind": "dot", "stack": 1}
+    },
+
+    "Remnant Brawl": {
+        "type":      "aoe_3",
+        "scale":     {"str": 1.0, "img": 1.0},
+        "sanity":    20,
+        "ap_cost":   2,
+        "ai_weight": 4,
+        "effect": [
+            {"type": "bleed",      "value": 3, "duration": 0, "kind": "dot",    "stack": 3},
+            {"type": "fragile", "value": 1, "duration": 1, "kind": "debuff", "stack": 2}
+        ]
+    },
+
+    "Only The Twisted Remains": {
+        "type":         "aoe",
+        "scale":        {"img": 1.0},
+        "sanity":       0,
+        "ap_cost":      1,
+        "ai_weight":    0,    
+        "sp_threshold": -35,  
+        "effect": [
+            {"type": "fragile", "value": 1, "duration": 5, "kind": "debuff", "stack": 5},
+            {"type": "sanity_drain",  "value": 1, "duration": 2,  "kind": "dot"}
+        ],
+        "bleed_bonus":  {"type": "bleed", "value": 3, "duration": 1, "kind": "dot", "stack": 1}
+    },
+
+    "Corpse Consuming": {
+        "type":      "self_buff",
+        "sanity":    30,
+        "ap_cost":   999,    
+        "ai_weight": 0,      
+        "self_stat_boost": {
+            "hp":    20,
+            "str":   4,
+            "img":   3,
+            "speed": 2,
+            "ap":    1
+        }
+    },
+
+    "Sacrifice to The Culprit : [Twisted Remain]": {
+        "type":      "single",
+        "scale":     {"str": 1.0},
+        "sanity":    999,     
+        "ap_cost":   999,    
+        "ai_weight": 0,     
+        "sp_threshold": -50, 
+        "self_atkup":   5,  
+        "effect":    {"type": "fragile", "value": 1, "duration": 2, "kind": "debuff", "stack": 2},
+        "self_penalty_next_turn": {"type": "fragile", "value": 1, "duration": 1, "kind": "debuff", "stack": 10}
+    },
+
+        "Ruptured Pierce": {
+        "type": "aoe_3",
+        "scale": {"str": 1.0},
+        "sanity": 0,
+        "ap_cost": 1,
+        "ai_weight": 3,
+        "effect": [
+            {"type": "bind",   "value": 1, "duration": 2, "kind": "debuff"},
+            {"type": "fragile","value": 1, "duration": 1, "kind": "debuff", "stack": 1}
+        ]
+    },
+
+    "Roots of its own": {
+        "type": "self_buff",
+        "sanity": 10,
+        "ap_cost": 1,
+        "ai_weight": 0,
+        "once_per_battle": true
+    },
+
+    "Tremorous Calling": {
+        "type": "aoe",
+        "scale": {"img": 0.5},
+        "sanity": 15,
+        "ap_cost": 1,
+        "ai_weight": 2,
+        "effect": {"type": "bleed", "value": 3, "duration": 0, "kind": "dot", "stack": 3}
+    },
+
+    "Twisted Consequence": {
+        "type": "passive_counter",
+        "scale": {"str": 0.5},
+        "sanity": 15,
+        "ap_cost": 0,
+        "ai_weight": 0,
+        "counter_chance": 0.333,
+        "effect": [
+            {"type": "bleed", "value": 1, "duration": 1, "kind": "dot", "stack": 1},
+            {"type": "bind",  "value": 1, "duration": 1, "kind": "debuff"}
+        ]
+    },
+    "Apertura de la Masacre : Realizar": {
+    "type": "single",
+    "scale": {"str": 0.8, "img": 0.8},
+    "sanity": 0,
+    "ap_cost": 1,
+    "ai_weight": 0,
+    "once_per_battle": true,
+    "my_own_judgement": 3,
+    "self_effect": {"type": "accelerate", "value": 5, "duration": 5, "kind": "buff", "stack": 5}
+    },
+
+    "Empuje de raices": {
+        "type": "single",
+        "scale": {"str": 0.8, "img": 0.8},
+        "sanity": 10,
+        "ap_cost": 1,
+        "ai_weight": 4,
+        "my_own_judgement": 1,
+        "cortes_followup": true
+    },
+
+    "Cortes Extendidos": {
+        "type": "single",
+        "scale": {"str": 0.5, "img": 0.5},
+        "sanity_gain": 10,
+        "ap_cost": 0,
+        "ai_weight": 0,
+        "effect": {"type": "bleed", "value": 2, "duration": 0, "kind": "dot", "stack": 2}
+    },
+
+    "Lodo Escalonado Rapido": {
+        "type": "aoe_3",
+        "scale": {"str": 0.3, "img": 0.3},
+        "sanity": 20,
+        "ap_cost": 1,
+        "ai_weight": 3,
+        "my_own_judgement": 2
+    },
+
+    "Ellas Sangre, Yo la Consumo": {
+        "type": "self_buff",
+        "sanity_gain": 20,
+        "ap_cost": 1,
+        "ai_weight": 0,
+        "once_per_battle": true,
+        "hp_threshold": 0.4,
+        "self_heal_percent": 0.20,
+        "self_atkup": 2,
+        "self_effect": {"type": "accelerate", "value": 1, "duration": 0, "kind": "buff", "stack": 1}
+    },
+
+    "Tu Sentencia": {
+        "type": "single",
+        "scale": {"str": 1.0, "img": 1.0},
+        "sanity": 10,
+        "ap_cost": 0,
+        "ai_weight": 0
+    },
+
+    "Massacre Climax: Juego de rapiere diabolico": {
+        "type": "aoe",
+        "scale": {"str": 0.8, "img": 0.8},
+        "sanity": 999,
+        "ap_cost": 0,
+        "ai_weight": 0,
+        "once_per_battle": true,
+        "req_tu_sentencia": 2,
+        "my_own_judgement": 5,
+        "corrupted_nature_bonus": {"my_own_judgement": 2, "scale": {"str": 1.0, "img": 1.0}}
+    },
+
+    "Masacre Final: El movimiento de conclusion": {
+        "type": "aoe",
+        "scale": {"str": 1.0, "img": 1.0},
+        "sanity_gain": 50,
+        "ap_cost": 0,
+        "ai_weight": 0,
+        "once_per_battle": true,
+        "req_tu_sentencia": 1,
+        "req_cortes": 1,
+        "req_kills": 2,
+        "my_own_judgement": 6,
+        "effect": {"type": "bleed", "value": 6, "duration": 6, "kind": "dot", "stack": 6}
+    },
+
+
+    "Iron Guard": {"type": "buff", "sanity": 0, "effect": {"type": "stg_boost", "value": 5, "duration": 1}},
+
+
+    "Wooden Guard": {"type": "buff", "sanity": 0, "effect": {"type": "stg_boost", "value": 2, "duration": 2}},
+
+
+    "Blood Cleave":         {"type": "single", "scale": {"str": 1.0}, "effect": {"type": "bleed", "value": 2, "duration": 2, "kind": "dot"}},
+    "Bloodthirst Desire I": {"type": "passive", "trigger": "bloodthirst"},
+
+
+    "Venti Magical Arts : Wind Force": {
+    "type": "single",
+    "scale": {"img": 0.5},
+    "sanity_gain": 2,
+    "ap_cost": 1,
+    "self_effect": {"type": "venti_blessing", "value": 1, "duration": 2, "kind": "special", "stack": 1}
+},
+
+    "Ventiqua Magical Arts : Gale Storm, Flooding Wave": {
+        "type": "aoe_3",
+        "scale": {"img": 0.75},
+        "sanity": 25,
+        "ap_cost": 2,
+        "effect": {"type": "bind", "value": 2, "duration": 2, "kind": "debuff"},
+        "self_effect": {"type": "venti_blessing", "value": 1, "duration": 2, "kind": "special", "stack": 1}
+    },
+
+
+    "Indestructible": {
+        "type": "buff",
+        "sanity": 20,
+        "ap_cost": 1,
+        "uses_best_defense": true,
+        "best_defense_shield": true,
+        "description": "Spends every stored The Best Defense stack to raise a Shield of the same size. The Shield only protects this turn. At the start of the next turn, whatever is left of the Shield is converted into HP healing and the Shield is destroyed. Does nothing (and costs nothing) with 0 stacks."
+    },
+
+    "Strike": {
+        "type": "single",
+        "scale": {"str": 1.0},
+        "sanity": 0,
+        "ap_cost": 1,
+        "stun_chance": 0.05,
+        "stun_turns": 1,
+        "description": "A plain strike. 5% chance to stun the target so it skips its next turn."
+    },
+    "Obliterate":     {"type": "single", "scale": {"str": 1.0, "img": 1.0}, "sanity": 20},
+
+    "Charged Obliterate": {
+        "type": "single",
+        "scale": {"str": 1.0, "img": 1.0},
+        "sanity": 25,
+        "ap_cost": 2,
+        "uses_best_defense": true,
+        "spend_best_defense": true,
+        "description": "STR + IMG damage, plus all remaining The Best Defense stacks as bonus damage. The stacks are spent."
+    },
+
+
+    "Bisection":                    {"type": "single",  "scale": {"str": 0.5}, "ap_cost": 1, "sanity": 0,  "effect": {"type": "bleed", "value": 1, "duration": 2, "kind": "dot", "stack": 2}},
+    "Threefold Bisection":          {"type": "aoe_3",   "scale": {"str": 0.5}, "ap_cost": 2, "sanity": 20, "effect": {"type": "bleed", "value": 1, "duration": 1, "kind": "dot", "stack": 2}},
+    "████████ Art No.1: Bindings":  {"type": "single",  "scale": {"img": 1.0}, "ap_cost": 2, "sanity": 10, "effect": {"type": "bind",  "value": 5, "duration": 2}},
+    "Incomplete_Seal_Release:_███████": {
+        "type": "transform",
+        "target": "aoe",
+        "scale": {"str": 2.0},   
+        "sanity_gain": 5,
+        "new_skills": [
+            "Bisection-Binds Infusion",
+            "Threefold Bisection-Binds Infusion",
+            "Oblivion Art No.2: Shadow Severing",
+            "Oblivion Art No.3: Annihilation",
+            "Incomplete Rend Space: Oblivion Art-Collapse"
+        ]
+    },
+
+
+    "Bisection-Binds Infusion":             {"type": "single", "scale": {"str": 1.0, "img": 1.0}, "ap_cost": 1,  "sanity_gain": 10, "effect": [{"type": "bleed", "value": 1, "duration": 1, "kind": "dot", "stack": 2}, {"type": "bind", "value": 1, "duration": 2, "kind": "debuff"}]},
+    "Threefold Bisection-Binds Infusion":   {"type": "aoe_3",  "scale": {"str": 0.3, "img": 0.5}, "ap_cost": 2, "sanity": 10,      "effect": [{"type": "bleed", "value": 1, "duration": 2, "kind": "dot", "stack": 2}, {"type": "bind", "value": 1, "duration": 2, "kind": "debuff"}]},
+    "Oblivion Art No.2: Shadow Severing":   {"type": "single", "scale": {"str": 1.0}, "sanity": 10, "ap_cost": 2, "effect": "bleed_execute"},
+    "Oblivion Art No.3: Annihilation":      {"type": "aoe",    "scale": {"img": 1.0}, "sanity": 30, "ap_cost": 3, "effect": {"type": "bind",  "value": 1, "duration": 2, "kind": "debuff"}},
+    "Incomplete Rend Space: Oblivion Art-Collapse":{"type": "aoe",   "scale": {"str": 2.0, "img": 1.0}, "ap_cost": 0, "sanity": 50, "effect": {"type": "bleed", "value": 1, "duration": 2, "kind": "dot", "stack": 5}},
+
+    "Tempest Pierce":               {"type": "single", "scale": {"img": 1.0},"ap_cost": 1, "sanity": 0},
+    "Winter's Mark":                {"type": "single", "damage": true, "sanity": 15,"ap_cost": 1, "effect": {"type": "bind", "value": 3, "duration": 2, "kind": "debuff"}},
+    "Frost Mirror Valley":          {"type": "aoe_3",  "scale": {"img": 1},"ap_cost": 2, "sanity": 20},
+    "Eternal Gale":                 {"type": "aoe",    "scale": {"spd": 2.0, "img": 1.5},"ap_cost": 3, "sanity": 30},
+    "Seraph of The Frozen Mirror":  {"type": "aoe_all","scale": {"str": 2.0, "spd": 2.0, "img": 1.5},"ap_cost": 0, "sanity": 40, "self_buff": {"type": "damage_reduction", "value": 0.75, "duration": 2}},
+
+
+    "แปลงร่าง Peter": {"type": "transform", "sanity": 0, "new_skills": ["โจมตี", "Crucifixus in 64", "Divine Lament: Zenith Strike"]},
+
+
+    "โจมตี":                        {"type": "single",        "scale": {"str": 1.0}, "sanity": 10},
+    "Crucifixus in 64":             {"type": "aoe_3",         "scale": {"str": 0.5}, "sanity": 20},
+    "Divine Lament: Zenith Strike": {"type": "revert_attack", "scale": {"img": 1.0}, "sanity": 30},
+
+
+    "แปลงร่าง The Red Emperor": {"type": "transform", "sanity": 0, "new_skills": ["The Fade of Night", "Words of Ruin", "Queen's Gambit: Overdrive"]},
+    "The Fade of Night":        {"type": "remove_from_battle", "sanity_gain": 5},
+    "Words of Ruin":            {"type": "single", "sanity": 10, "effect": {"type": "vulnerable", "value": 1.2, "duration": 3, "kind": "debuff", "stack": 1}},
+    "Queen's Gambit: Overdrive":{"type": "buff_and_revert", "value": 1.5, "duration": 2, "sanity": 25},
+
+
+    "Super Torii":      {"type": "transform",    "sanity_gain": 50, "new_skills": ["Fushumi Inari", "The Realm of Gods", "Magic Bullet"]},
+    "Fushumi Inari":    {"type": "team_support", "sanity": 20, "heal_sanity": 15, "shield_hits": 2, "duration": 4},
+    "The Realm of Gods":{"type": "team_buff",    "sanity": 30, "value": 2, "duration": 3},
+    "Magic Bullet":     {"type": "bullet_charge","sanity": 0},
+    "魔弾・終焉連射":    {"type": "aoe",          "scale": {"img": 1.0}, "sanity": 0}
+
+}

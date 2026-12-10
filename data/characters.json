@@ -1,0 +1,85 @@
+{
+        "Dude" : {
+        "hp": 100, "speed": 100, "stg": 100, "str": 8, "img": 7,
+        "phy": 10, "con": 10, "dex": 10, "inte": 10, "wis": 10, "cha": 10,
+        "skills": ["Slash", "Pierce"],
+        "items": {"Health Potion": 2, "Sanity Potion": 1},
+        "equipment_inventory": ["Iron Shield of Aurei", "Ventiqua Magical Wand"], 
+        "gold":   0,
+        "credit": 0
+    },
+        "Deez": {
+            "hp": 120, "speed": 8, "stg": 30, "str": 10, "img": 5,
+            "phy": 12, "con": 12, "dex": 8, "inte": 6, "wis": 6, "cha": 4,
+            "skills": ["Slash"],
+            "items": {"Health Potion": 3},
+            "equipment_inventory": ["Blutdurst Dagger"],        
+            "gold":   0,
+            "credit": 0
+        },
+
+        "Asahina Coth" : {
+            "hp": 100, "speed": 10, "stg": 20,
+            "str": 8,  "img": 7,
+            "phy": 10, "con": 10, "dex": 12, "inte": 6, "wis": 7, "cha": 5,
+            "skills": ["Strike", "Indestructible", "Obliterate", "Charged Obliterate"],
+            "passives": [
+                {"type": "Soul_Assimilate", "value": 2},
+                {"type": "Sealed_Aaku",     "value": 3},
+                {"type": "The_Best_Defense"}
+            ],
+            "gold":   0,
+            "credit": 0
+        },
+
+
+        "nɘZ": {
+            "hp": 50, "speed": 10, "stg": 60,
+            "str": 8, "img": 7,
+            "phy": 12, "con": 11, "dex": 9, "inte": 6, "wis": 6, "cha": 6,
+            "skills": [
+                "Bisection",
+                "Threefold Bisection",
+                "████████ Art No.1: Bindings"
+            ],
+            "transform_skill":      "Incomplete_Seal_Release:_███████",
+            "force_transform_turn": 4,
+            "passives": [
+                {"type": "The Blade Unable To Be Unsheathed", "ratio": 0.5}
+            ],
+            "gold":   0,
+            "credit": 0
+        },
+
+        "Lucifer": {
+            "hp": 80, "speed": 12, "stg": 30,
+            "str": 2,  "img": 13,
+            "phy": 4,  "con": 4, "dex": 16, "inte": 4, "wis": 16, "cha": 6,
+            "skills": [
+                "Tempest Pierce",
+                "Winter's Mark",
+                "Frost Mirror Valley",
+                "Eternal Gale",
+                "Seraph of The Frozen Mirror"
+            ],
+            "gold":   0,
+            "credit": 0
+        },
+
+        "Torii": {
+            "hp": 100, "speed": 10, "stg": 40,
+            "str": 5,  "img": 10,
+            "phy": 5,  "con": 14, "dex": 11, "inte": 8, "wis": 6, "cha": 6,
+            "skills": [
+                "แปลงร่าง Peter",
+                "แปลงร่าง The Red Emperor",
+                "Super Torii",
+                "█████"
+            ],
+            "passives": [
+                {"type": "Stat_Multiplier", "stat": "img", "value": 2.0, "duration": 1}
+            ],
+            "gold":   0,
+            "credit": 0
+        }
+}
