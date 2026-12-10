@@ -384,6 +384,32 @@
     "Fushumi Inari":    {"type": "team_support", "sanity": 20, "heal_sanity": 15, "shield_hits": 2, "duration": 4},
     "The Realm of Gods":{"type": "team_buff",    "sanity": 30, "value": 2, "duration": 3},
     "Magic Bullet":     {"type": "bullet_charge","sanity": 0},
-    "魔弾・終焉連射":    {"type": "aoe",          "scale": {"img": 1.0}, "sanity": 0}
+    "魔弾・終焉連射":    {"type": "aoe",          "scale": {"img": 1.0}, "sanity": 0},
+
+
+    "Darkness-Seal : Blood Cleave": {"type": "single", "scale": {"str": 1.0}, "sanity": 0, "ap_cost": 1, "ai_weight": 3, "effect": {"type": "bleed", "value": 2, "duration": 1, "kind": "dot", "stack": 2}},
+
+    "Blinding Sight": {"type": "single", "scale": {"img": 1.0}, "sanity": 10, "ap_cost": 1, "ai_weight": 2, "effect": {"type": "blind", "value": 1, "duration": 1, "kind": "debuff", "stack": 1}},
+
+    "Shadow Slash": {"type": "single", "scale": {"str": 1.0, "img": 0.5}, "sanity": 10, "ap_cost": 1, "ai_weight": 3, "effect": {"type": "blind", "value": 1, "duration": 1, "kind": "debuff", "stack": 1}},
+
+    "Watch Your Back…": {"type": "single", "scale": {"str": 1.0}, "sanity_gain": 10, "ap_cost": 0, "ai_weight": 0, "effect": {"type": "bleed", "value": 1, "duration": 3, "kind": "dot", "stack": 1}},
+
+    "More Blood… I need it more!": {"type": "aoe_3", "scale": {"str": 1.0}, "sanity": 20, "ap_cost": 1, "ai_weight": 4,
+        "req_uses": {"Darkness-Seal : Blood Cleave": 2}, "effect": {"type": "bleed", "value": 4, "duration": 0, "kind": "dot", "stack": 4}},
+
+    "This Great Meal…Is Resisting?": {"type": "aoe_3", "scale": {"img": 1.5}, "sanity": 25, "ap_cost": 2, "ai_weight": 5, "hp_threshold": 0.75,
+        "req_uses": {"Darkness-Seal : Blood Cleave": 2}, "effect": [{"type": "bleed", "value": 2, "duration": 0, "kind": "dot", "stack": 2}, {"type": "blind", "value": 1, "duration": 1, "kind": "debuff", "stack": 1}]},
+
+
+    "Darkness Enhanced Blood Cleave": {"type": "single", "scale": {"str": 1.0, "img": 0.5}, "sanity": 10, "ap_cost": 1, "ai_weight": 3, "effect": {"type": "bleed", "value": 3, "duration": 1, "kind": "dot", "stack": 3}},
+
+    "Red Shadow Slash": {"type": "single", "scale": {"str": 1.0, "img": 0.75}, "sanity": 20, "ap_cost": 1, "ai_weight": 3, "effect": {"type": "blind", "value": 2, "duration": 1, "kind": "debuff", "stack": 2}},
+
+    "Let Me Kill You!": {"type": "single", "scale": {"str": 1.0, "img": 0.3}, "sanity_gain": 20, "ap_cost": 0, "ai_weight": 0, "effect": {"type": "bleed", "value": 2, "duration": 2, "kind": "dot", "stack": 2}},
+
+    "Why Won't You DIE!?": {"type": "aoe", "scale": {"str": 1.2, "img": 1.2}, "sanity": 25, "ap_cost": 0, "ai_weight": 8, "hp_threshold": 0.3},
+
+    "Helping Hand [The Beast Tamer] : Blutkreuz-Hinrichtung": {"type": "single", "scale": {"str": 2.0}, "sanity_gain": 15, "ap_cost": 0, "ai_weight": 0, "effect": {"type": "bleed", "value": 3, "duration": 3, "kind": "dot", "stack": 3}}
 
 }

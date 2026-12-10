@@ -134,5 +134,53 @@
             {"type": "Looming_Despair_II"},
             {"type": "Overturn_II"}
         ]
+    },
+
+    "Schwinn, The Cold-Blood Murderer": {
+        "hp":     90,
+        "speed":  11,
+        "stg":    60,
+        "sanity": 75,
+        "str":    12,
+        "img":    8,
+        "skills": [
+            "Darkness-Seal : Blood Cleave",
+            "Blinding Sight",
+            "Shadow Slash",
+            "Watch Your Back…",
+            "More Blood… I need it more!",
+            "This Great Meal…Is Resisting?"
+        ],
+        "ai": "aggressive",
+        "passives": [
+            {"type": "The_Escaped_Mercenary_The_Cold_Blood_Murderer"},
+            {"type": "The_Bleeder"},
+            {"type": "Darkness-Seal_:_Bloodthirst_Desire"},
+            {"type": "Schwinn_Yearning_Thirst"},
+            {"type": "Evasive_Swiftness_I"},
+            {"type": "Overturn_I"}
+        ],
+        "phase2": {
+            "ai": "berserker",
+            "skills": [
+                "Darkness Enhanced Blood Cleave",
+                "Red Shadow Slash",
+                "Let Me Kill You!",
+                "Why Won't You DIE!?",
+                "Helping Hand [The Beast Tamer] : Blutkreuz-Hinrichtung"
+            ],
+            "passives": [
+                {"type": "The_Escaped_Mercenary_The_Cold_Blood_Murderer"},
+                {"type": "The_Bleeder"},
+                {"type": "Bloodthirst_Desire_II"},
+                {"type": "Evasive_Swiftness_I"},
+                {"type": "Overturn_I"}
+            ]
+        }
+    },
+
+    "???, The Beast Tamer": {
+        "hp": 60, "speed": 10, "stg": 30, "sanity": 40, "str": 10,
+        "skills": ["Slash"], "ai": "aggressive"
     }
 }

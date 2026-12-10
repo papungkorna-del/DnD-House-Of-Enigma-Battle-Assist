@@ -507,6 +507,20 @@ class Character:
         if dmg is None:
             return {"hp": 0, "stg": 0, "total": 0, "sp": 0}
 
+        # -------- DODGE (Evasive Swiftness) / BLIND MISS --------
+        # a dodged / missed hit does no damage and its on-hit effects (bleed, debuffs) fail (self._evaded)
+        if not is_dot and attacker is not None and not is_counter:
+            self._evaded = False
+            if has_passive(self, "Evasive_Swiftness_I") and random.random() < 1 / 8:
+                type_text(f"{self.name} dodged the attack! (Evasive Swiftness)")
+                self._evaded = True
+                return {"hp": 0, "stg": 0, "total": 0, "sp": 0, "dodged": True}
+            nb = len(attacker.status.get("blind", []))
+            if nb and random.random() < 0.15 * nb:
+                type_text(f"{attacker.name} is Blind! The attack missed {self.name}! ({15 * nb}% miss)")
+                self._evaded = True
+                return {"hp": 0, "stg": 0, "total": 0, "sp": 0, "missed": True}
+
         if not is_dot:
             temp = trigger_passive("on_hit", self, attacker, dmg, is_counter)
             if temp is not None:
@@ -711,6 +725,9 @@ class Character:
             for s in self.status["bind"]:
                 speed -= s["value"]   # ❗ ลด speed อย่างเดียว
             
+        if "blind" in self.status:           # Blind: hidden Bind 2 per stack (only visible when inspecting Blind)
+            speed -= 2 * len(self.status["blind"])
+
         if "haste" in self.status:          # ← ADD THIS
             for s in self.status["haste"]:
                 speed += s["value"]
@@ -1036,6 +1053,8 @@ def update_banish_state(character, players, enemies):
         character.hp = max(1, character.hp)
 
 def trigger_passive(event, user, target=None, value=None, is_counter=False):
+    if event == "on_attack_hit" and target is not None and getattr(target, "_evaded", False):
+        return None   # the hit was dodged / missed: no on-hit passives
     for p in user.passives:
         if isinstance(p, dict):
             p_type = p.get("type", "").replace(" ", "_")       # ← for matching
@@ -1138,6 +1157,14 @@ def trigger_passive(event, user, target=None, value=None, is_counter=False):
             if bind_count < 4:
                 apply_status(target, {"type": "bind", "value": 1, "duration": 2, "kind": "debuff"})
             type_text(f"{user.name} Their Sacrifice: Bleed 1/2 + Bind ({min(bind_count+1, 4)}/4)!")
+
+        # -------- SCHWINN: THE BLEEDER / DARKNESS-SEAL --------
+        elif p_type == "The_Bleeder" and event == "on_attack_hit":
+            if target is not None:
+                apply_status(target, {"type": "bleed", "value": 2, "duration": 2, "kind": "dot", "stack": 2}, silent=True)
+                type_text(f"{user.name} The Bleeder: Inflicts Bleed 2/2!")
+        elif p_type in ("Darkness-Seal_:_Bloodthirst_Desire", "Bloodthirst_Desire_II") and event == "on_attack_hit":
+            user._sp_hit_pending = True   # +SP once per attack that lands (flushed at the end of the action)
 
         # -------- A BLOODY RAPIER OF CORRUPTED NATURE --------
         elif p_type == "A_Bloody_Rapier_of_Corrupted_Nature" and event == "on_attack_hit":
@@ -1895,6 +1922,7 @@ def check_inspect(unit):
             "sanity_drain":   "Drains SP each turn based on potency.",
             "desire_acceleration": "Drains -2 SP per turn but grants Haste and ATKUP.",
             "venti_blessing": "Grants Haste and STG boost while active.",
+            "blind":          "Each stack: hidden Bind 2 (speed -2) and +15% chance that this unit's attacks miss. Max 6 stacks. Expires at the end of the turn.",
         }
 
         desc = status_descriptions.get(name, "No description available.")
@@ -1917,6 +1945,13 @@ def check_inspect(unit):
             "Night Hunt : Alpha":               "For the whole battle: STG +5, STR / IMG / SPD +2.",
             "Fractured Core Damaged Reflection":"Takes the Reflection form: 2 Fragile on self for the whole battle, and the new moveset replaces the Statue's skills and passives.",
             "The Alpha":                        "Cosmetic (lore only).",
+            "The Bleeder":                      "Every attack inflicts Bleed 2/2. At the end of its turn it heals HP equal to the bleed potency it applied that turn.",
+            "Darkness-Seal : Bloodthirst Desire": "Whole battle: -8 SP at the start of each turn, +12 SP when an attack lands. STR +2, IMG +1.",
+            "Bloodthirst Desire II":            "Whole battle: -12 SP at the start of each turn, +18 SP when an attack lands. STR +3, IMG +2.",
+            "Schwinn Yearning Thirst":          "At HP <= 50% the attack pattern changes (Berserk Stage).",
+            "Evasive Swiftness I":              "1/8 chance to dodge an incoming attack (single or AoE). Bleed and debuffs cannot be dodged.",
+            "The Escaped Mercenary The Cold Blood Murderer": "Cosmetic (lore only).",
+            "Overturn I":                       "Can act twice in one turn.",
             "Pseudo Chaos Corruption":          "Cosmetic (lore only).",
             "His Portrait and Reflection":      "Cosmetic (lore only).",
         }
@@ -2029,6 +2064,10 @@ def status_duration(target, t, effect):
 def apply_status(target, effect, silent=False, fresh=True):
     t = effect["type"]
 
+    # a dodged / missed hit: its bleed and debuffs fail
+    if getattr(target, "_evaded", False) and effect.get("kind", "debuff") in ("debuff", "dot"):
+        return 0
+
     # FIX: "vulnerable" uses the JSON value as a damage multiplier (1.2 = x1.2) and does NOT stack:
     #      one entry only, a new hit keeps the strongest value and the longest duration
     if t == "vulnerable":
@@ -2053,6 +2092,13 @@ def apply_status(target, effect, silent=False, fresh=True):
         return 1
     stack = effect.get("stack", effect.get("value", 1))
     stack = max(1, int(round(stack)))   # guard against non-integer 'value' (e.g. 1.2x multipliers) crashing range()
+
+    if t == "blind":                                   # Blind: max 6 stacks
+        stack = min(stack, BLIND_MAX - len(target.status.get("blind", [])))
+        if stack <= 0:
+            return 0
+    if t == "bleed" and BLEED_SRC is not None and getattr(target, "team", None) != BLEED_SRC.team:
+        BLEED_SRC.bleed_applied = getattr(BLEED_SRC, "bleed_applied", 0) + stack   # The Bleeder heal bookkeeping
 
     if t not in target.status:
         target.status[t] = []
@@ -2091,7 +2137,7 @@ def apply_status_batch(target, effects):
     for effect in effects:
         added = apply_status(target, effect, silent=True)
         t = effect["type"]
-        if t not in silent_types:
+        if t not in silent_types and added:
             parts.append(f"{t.capitalize()} {added}")
 
     if parts:
@@ -2758,6 +2804,8 @@ def apply_hit(character, t, skill):
     Caller still handles skill['effect'] application (varies slightly per branch)."""
     dmg = calculate_damage(character, skill)
     dmg_info = t.take_damage(dmg, attacker=character)
+    if dmg_info.get("dodged") or dmg_info.get("missed"):
+        return dmg_info
     trigger_passive("on_attack_hit", character, t)
     dmg_text(t.name, dmg_info, t)
 
@@ -2783,6 +2831,11 @@ campaigns = {
         "name": "The Orc",
         "description": "A massive orc stands in your way.",
         "enemies": [("Orc", "enemy")],
+    },
+    "C-S": {
+        "name": "The Cold-Blood Murderer",
+        "description": "A mercenary turned murderer, and the beast tamer who walks beside him.",
+        "enemies": [("Schwinn, The Cold-Blood Murderer", "enemy"), ("???, The Beast Tamer", "enemy")],
     },
 }
 
@@ -2867,6 +2920,7 @@ def spawn_enemy(name):
     stats.pop("hp")
     stats.pop("speed")
     stats.pop("skills")
+    stats.pop("phase2", None)   # second-phase data stays in enemy_presets
 
     char = Character(
         name,
@@ -2928,6 +2982,14 @@ def spawn_enemy(name):
         char.max_sanity += 10
         char.sanity += 10                      # the extra SAN starts filled, like the rest
 
+    if "Darkness-Seal_:_Bloodthirst_Desire" in pnames:   # Schwinn: STR +2, IMG +1 for the whole battle
+        char.stats["str"] = char.stats.get("str", 0) + 2
+        char.stats["img"] = char.stats.get("img", 0) + 1
+    if name == SCHWINN:
+        char.schwinn_phase = 1
+        char.bleed_applied = 0
+        char.helping_hand_used = False
+
     apply_fractured_core(char)                 # only does something for the Reflection form
     # "The Alpha", "Pseudo_Chaos_Corruption", "His_Portrait_and_Reflection" are cosmetic (lore only)
 
@@ -2953,6 +3015,11 @@ def ai_pick_skill(character, targets):
         # -------- REQ CHECK --------
         req = skill.get("req")
         if req and normalize(req) not in {normalize(r) for r in character.used_skills_this_battle}:
+            continue
+
+        # -------- REQ USES (skills.json "req_uses": {"Skill": times}) --------
+        ru = skill.get("req_uses")
+        if ru and any(character.skill_history.count(n) < k for n, k in ru.items()):
             continue
 
         # -------- ONCE PER BATTLE CHECK --------
@@ -3194,9 +3261,161 @@ def check_personal_judgement(character, target):
         character.my_own_judgement[target.name] = 0
         type_text(f"{target.name} My Own Judgement reset to 0!")
 
+# ----------- SCHWINN, THE COLD-BLOOD MURDERER (secret boss) -----------
+SCHWINN   = "Schwinn, The Cold-Blood Murderer"
+TAMER     = "???, The Beast Tamer"
+BLIND_MAX = 6
+BLEED_SRC = None   # unit whose applied bleed potency is being counted this turn (The Bleeder heal)
+
+SCHWINN_LINES = {
+    ("This Great Meal…Is Resisting?", "before"): "How stubborn…",
+    ("More Blood… I need it more!",   "after"):  "This is not enough…",
+    ("Let Me Kill You!",              "before"): "Blood, I need to drink your blood…",
+    ("Why Won't You DIE!?",           "after"):  "Heheheha…HAHAHAHAH!!",
+}
+
+def has_passive(c, name):
+    return any(str(ptype(p)).replace(" ", "_") == name
+               for p in (c.passives if isinstance(c.passives, list) else []))
+
+def is_schwinn(c):
+    return getattr(c, "name", None) == SCHWINN
+
+def blind_count(t):
+    return len(t.status.get("blind", []))
+
+def remove_blind(t, n):
+    n = min(n, blind_count(t))
+    if n <= 0:
+        return 0
+    del t.status["blind"][:n]
+    if not t.status["blind"]:
+        del t.status["blind"]
+    type_text(f"{t.name} loses {n} Blind ({blind_count(t)} left)")
+    return n
+
+def schwinn_say(c, skill_name, when):
+    line = SCHWINN_LINES.get((skill_name, when))
+    if line:
+        type_text(f"{c.name}: “{line}”")
+
+def schwinn_adjust(c, skill_name, skill, target):
+    """Shadow Slash: IMG x0.5 normally, IMG x0.75 if the target already has Blind."""
+    if is_schwinn(c) and skill_name == "Shadow Slash" and blind_count(target) > 0:
+        skill = dict(skill)
+        skill["scale"] = {"str": 1.0, "img": 0.75}
+    return skill
+
+def schwinn_post(c, skill_name, targets):
+    """After a normal skill resolves: after-dialogue, and Why Won't You DIE!? strips 1 Blind from every enemy."""
+    if not is_schwinn(c):
+        return
+    if skill_name == "Why Won't You DIE!?":
+        for t in targets:
+            if t.is_alive():
+                remove_blind(t, 1)
+    schwinn_say(c, skill_name, "after")
+
+def schwinn_sp_turn(c):
+    ph2 = getattr(c, "schwinn_phase", 1) == 2
+    amt = 12 if ph2 else 8
+    nm = "Bloodthirst Desire II" if ph2 else "Darkness-Seal : Bloodthirst Desire"
+    c.sanity -= amt
+    type_text(f"{c.name} {nm}: -{amt} SP ({c.sanity}/{c.max_sanity})")
+    check_panic(c)
+
+def schwinn_flush_hit_sp(c):
+    if getattr(c, "_sp_hit_pending", False):
+        c._sp_hit_pending = False
+        ph2 = getattr(c, "schwinn_phase", 1) == 2
+        gain = 18 if ph2 else 12
+        nm = "Bloodthirst Desire II" if ph2 else "Darkness-Seal : Bloodthirst Desire"
+        c.add_sanity(gain)
+        type_text(f"{c.name} {nm}: +{gain} SP ({c.sanity}/{c.max_sanity})")
+        check_panic(c)
+
+def schwinn_bleeder_heal(c):
+    n = getattr(c, "bleed_applied", 0)
+    c.bleed_applied = 0
+    if n > 0 and c.is_alive():
+        c.heal(n)
+        type_text(f"{c.name} The Bleeder: +{n} HP ({c.hp}/{c.max_hp})")
+
+def schwinn_check_phase(c):
+    """Yearning Thirst [Schwinn]: HP <= 50% -> BERSERK STAGE (attack pattern #2). No counter resets."""
+    if getattr(c, "schwinn_phase", 1) != 1 or not c.is_alive() or c.hp > c.max_hp * 0.5:
+        return
+    p2 = enemy_presets[SCHWINN]["phase2"]
+    c.schwinn_phase = 2
+    transform_text(f"\n{'=' * 40}")
+    transform_text("BERSERK STAGE  (ATK PATTERN #2)")
+    transform_text(f"{'=' * 40}")
+    c.skills = list(p2["skills"])
+    c.passives = [dict(x) for x in p2["passives"]]
+    c.ai_profile = p2.get("ai", "berserker")
+    c.stats["str"] = c.stats.get("str", 0) + 1   # Bloodthirst Desire II: STR +3 / IMG +2 in total (was +2 / +1)
+    c.stats["img"] = c.stats.get("img", 0) + 1
+    type_text(f"{c.name} enters the Berserk Stage! Bloodthirst Desire II: STR +3, IMG +2 in total.")
+
+def _schwinn_hit(c, name, t):
+    sk = skills[normalize(name)]
+    c.used_skills_this_battle.add(name)
+    c.skill_history.append(name)
+    apply_hit(c, t, sk)
+    if t.is_alive():
+        apply_effects(t, sk.get("effect"))
+    c.add_sanity(sk.get("sanity_gain", 0))
+
+def schwinn_auto_skills(c, targets, allies):
+    """ACT 0 skills that fire by themselves as soon as their condition is met (once per target per check,
+    but several targets / several times over the battle are possible)."""
+    if not is_schwinn(c) or not c.is_alive():
+        return
+
+    # -------- HELPING HAND (phase 2, once per battle) --------
+    hh = "Helping Hand [The Beast Tamer] : Blutkreuz-Hinrichtung"
+    if (hh in c.skills and not getattr(c, "helping_hand_used", False)
+            and c.hp / c.max_hp < 0.30
+            and "Let Me Kill You!" in c.used_skills_this_battle
+            and any(a.name == TAMER and a.is_alive() for a in allies)):
+        valid = get_valid_targets(targets)
+        t = ai_pick_target(c, valid, [], c.ai_profile) if valid else None
+        if t:
+            c.helping_hand_used = True
+            type_text(f"{c.name} uses {hh}!")
+            type_text(f"[{TAMER}]: “Oi…you look like a fucking mess right now, I should assist ya at least…”")
+            type_text(f"[{TAMER}]: “You trash, eat this motherfucker!”")
+            _schwinn_hit(c, hh, t)
+            apply_status(c, {"type": "desire_acceleration", "value": 2, "duration": 2, "kind": "special", "stack": 2})
+            type_text(f"[{TAMER}]: “Look how fucked up you are…pfft…stupid murderer.”")
+
+    # -------- LET ME KILL YOU! (phase 2): target with 2+ Blind, removes 3 Blind --------
+    lmk = "Let Me Kill You!"
+    if lmk in c.skills:
+        for t in list(targets):
+            if c.is_alive() and t.is_alive() and blind_count(t) >= 2:
+                type_text(f"{c.name} uses {lmk}!")
+                schwinn_say(c, lmk, "before")
+                _schwinn_hit(c, lmk, t)
+                remove_blind(t, 3)
+
+    # -------- WATCH YOUR BACK… (phase 1): target with 3+ Blind, removes 2 Blind --------
+    wyb = "Watch Your Back…"
+    if wyb in c.skills:
+        for t in list(targets):
+            if c.is_alive() and t.is_alive() and blind_count(t) >= 3:
+                type_text(f"{c.name} uses {wyb}!")
+                _schwinn_hit(c, wyb, t)
+                remove_blind(t, 2)
+
+    schwinn_flush_hit_sp(c)
+
 def grant_overturn_extra_action(character, targets, allies):
     """Called after ANY action resolves (including Focus/Guard/heal/no-valid-target)
     so Overturn's extra actions aren't silently dropped when a non-attack action is chosen."""
+    if is_schwinn(character):      # action boundary: hit SP, then any auto-skill whose condition is now met
+        schwinn_flush_hit_sp(character)
+        schwinn_auto_skills(character, targets, allies)
     if getattr(character, "overturn_actions", 0) > 0:
         LOG.flush()          # statuses + damage summary first, Enter, THEN the overturn begins
         character.overturn_actions -= 1
@@ -3204,6 +3423,31 @@ def grant_overturn_extra_action(character, targets, allies):
         enemy_ai_turn(character, targets, allies)
 
 def enemy_ai_turn(character, targets, allies):
+    global BLEED_SRC
+    if not is_schwinn(character):
+        return _enemy_ai_turn_inner(character, targets, allies)
+
+    outer = getattr(character, "_ai_depth", 0) == 0       # Overturn extra actions re-enter this function
+    character._ai_depth = getattr(character, "_ai_depth", 0) + 1
+    try:
+        if outer:
+            BLEED_SRC = character
+            character.bleed_applied = 0
+            character._evaded = False
+            character._sp_hit_pending = False
+            schwinn_sp_turn(character)                    # Darkness-Seal / Bloodthirst Desire II: SP drain, once per turn
+        schwinn_check_phase(character)
+        schwinn_auto_skills(character, targets, allies)
+        if character.is_alive():
+            _enemy_ai_turn_inner(character, targets, allies)
+    finally:
+        character._ai_depth -= 1
+        if outer:
+            BLEED_SRC = None
+            schwinn_bleeder_heal(character)               # The Bleeder: heal = bleed potency applied this turn
+
+
+def _enemy_ai_turn_inner(character, targets, allies):
     # -------- TRIGGER PASSIVES ON TURN START --------
     trigger_passive("on_turn_start", character)
 
@@ -3495,6 +3739,8 @@ def enemy_ai_turn(character, targets, allies):
     character.skill_history.append(skill_name)    # ← ADD
 
     type_text(f"{character.name} uses {skill_name}!")
+    if is_schwinn(character):
+        schwinn_say(character, skill_name, "before")
 
     character.use_sanity(skill.get("sanity", 0))
 
@@ -3565,6 +3811,7 @@ def enemy_ai_turn(character, targets, allies):
             grant_overturn_extra_action(character, targets, allies)
             return
 
+        skill = schwinn_adjust(character, skill_name, skill, target)
         apply_hit(character, target, skill)
 
         apply_effects(target, skill.get("effect"))
@@ -3608,6 +3855,8 @@ def enemy_ai_turn(character, targets, allies):
             apply_hit(character, t, skill)
 
             apply_effects(t, skill.get("effect"))
+
+    schwinn_post(character, skill_name, targets)
 
     # -------- OVERTURN EXTRA ACTIONS (grant AFTER this action resolves) --------
     grant_overturn_extra_action(character, targets, allies)
@@ -5352,4 +5601,4 @@ while True:
             if c.immortal_duration <= 0:
                 c.assist_used = False
                 c.immortal_shield = False
-                type_text(f"{c.name}'s Torii Shield expired!")
+                type_text(f"{c.name}'s Torii Shield expired!")
