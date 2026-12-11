@@ -511,8 +511,10 @@ class Character:
         # a dodged / missed hit does no damage and its on-hit effects (bleed, debuffs) fail (self._evaded)
         if not is_dot and attacker is not None and not is_counter:
             self._evaded = False
-            if has_passive(self, "Evasive_Swiftness_I") and random.random() < 1 / 8:
-                type_text(f"{self.name} dodged the attack! (Evasive Swiftness)")
+            _td = is_tamer(self) and tamer_try_dodge(self, attacker)
+            if _td or (has_passive(self, "Evasive_Swiftness_I") and random.random() < 1 / 8):
+                if not _td:
+                    type_text(f"{self.name} dodged the attack! (Evasive Swiftness)")
                 self._evaded = True
                 return {"hp": 0, "stg": 0, "total": 0, "sp": 0, "dodged": True}
             nb = len(attacker.status.get("blind", []))
@@ -531,7 +533,12 @@ class Character:
         
         # -------- GUARD CHECK --------
         if self.is_guarding and not is_dot:   # FIX: bleed ticks no longer use up Guard
-            if getattr(self, 'stream_guard_active', False):
+            if getattr(self, "blood_shield_active", False):
+                dmg = int(dmg * 0.65)
+                type_text(f"{self.name} Blood Shield! Damage reduced to {dmg}")
+                self.blood_shield_active = False
+                tamer_blood_shield_hit(self, attacker)
+            elif getattr(self, 'stream_guard_active', False):
                 dmg = int(dmg * 0.85)
                 type_text(f"{self.name} Stream Guarded! Damage reduced to {dmg}")
                 self.stream_guard_active = False
@@ -606,6 +613,8 @@ class Character:
         )
         if has_looming:
             dmg = int(dmg * 0.75)
+        if has_passive(self, "Looming_Despair_I"):      # Beast Tamer: x0.85 (15% reduction)
+            dmg = int(dmg * 0.85)
         
         
         # -------- STAGGER --------
@@ -693,6 +702,11 @@ class Character:
 
                 # apply Bisection-Binds Infusion effects
                 apply_effects(attacker, counter_skill.get("effect"))
+
+        # -------- BEAST TAMER: YOU BLOODY HELL (autocounter, only when he takes the hit) --------
+        if (is_tamer(self) and attacker is not None and not is_dot and not is_counter
+                and (hp_dmg + stg_dmg) > 0 and self.hp > 0):
+            tamer_autocounter(self, attacker)
 
         # -------- PASSIVE COUNTER (skills.json type "passive_counter", e.g. Twisted Consequence) --------
         # FIX: everything comes from the skill's JSON now: counter_chance, scale, sanity, effect
@@ -1158,6 +1172,14 @@ def trigger_passive(event, user, target=None, value=None, is_counter=False):
                 apply_status(target, {"type": "bind", "value": 1, "duration": 2, "kind": "debuff"})
             type_text(f"{user.name} Their Sacrifice: Bleed 1/2 + Bind ({min(bind_count+1, 4)}/4)!")
 
+        # -------- BEAST TAMER: THE BLEEDER [ADEPT] / BLOOD MANIFESTER --------
+        elif p_type == "The_Bleeder_Adept" and event == "on_attack_hit":
+            if target is not None:
+                apply_status(target, {"type": "bleed", "value": 3, "duration": 3, "kind": "dot", "stack": 3}, silent=True)
+                type_text(f"{user.name} The Bleeder: Inflicts Bleed 3/3!")
+        elif p_type == "Blood_Manifester" and event == "on_attack_hit":
+            user._sang_pending = True
+
         # -------- SCHWINN: THE BLEEDER / DARKNESS-SEAL --------
         elif p_type == "The_Bleeder" and event == "on_attack_hit":
             if target is not None:
@@ -1332,6 +1354,10 @@ def calculate_damage(user, skill):
 
     dmg = int(dmg * total_damage_mult(user))   # FIX: applied ONCE (the else-branch below used to apply it again)      
 
+    if sanguine_count(user):
+        dmg = int(dmg * sanguine_mult(user))
+    if user.status.get("atkdown"):
+        dmg = int(dmg * max(0.1, 1 - 0.1 * len(user.status["atkdown"])))
     if user.status.get("atkup"):
         potency = sum(s["value"] for s in user.status["atkup"])
         boost_percent = potency * 10
@@ -1922,6 +1948,8 @@ def check_inspect(unit):
             "sanity_drain":   "Drains SP each turn based on potency.",
             "desire_acceleration": "Drains -2 SP per turn but grants Haste and ATKUP.",
             "venti_blessing": "Grants Haste and STG boost while active.",
+            "sanguine":       "Sanguine Essence: every 5 stacks = +5% damage dealt (max 30 stacks). Spent by certain skills.",
+            "atkdown":        "-10% damage dealt per stack.",
             "blind":          "Each stack: hidden Bind 2 (speed -2) and +15% chance that this unit's attacks miss. Max 6 stacks. Expires at the end of the turn.",
         }
 
@@ -1945,6 +1973,13 @@ def check_inspect(unit):
             "Night Hunt : Alpha":               "For the whole battle: STG +5, STR / IMG / SPD +2.",
             "Fractured Core Damaged Reflection":"Takes the Reflection form: 2 Fragile on self for the whole battle, and the new moveset replaces the Statue's skills and passives.",
             "The Alpha":                        "Cosmetic (lore only).",
+            "The Beast Tamer":                  "Summoned Scarlet Wolves / Alpha Scarlet Wolves get HP, STG, STR/IMG buffs and stronger skills while he is in the battle.",
+            "Blood Manifester":                 "Every attack gains 2 Sanguine Essence.",
+            "The Bleeder Adept":                "Every attack inflicts Bleed 3/3. At the end of its turn it heals HP (% of max) equal to the bleed potency applied that turn.",
+            "Hot-Blooded":                      "SP >= 55: gain 2 ATKUP every turn.",
+            "Hidden Regret":                    "SP <= 20: gain 1 ATKDOWN for 3 turns.",
+            "Looming Despair I":                "Takes x0.85 damage.",
+            "The Hunt of Blood Red Night":      "After summoning a wolf, unlocks extra skills (while a wolf lives).",
             "The Bleeder":                      "Every attack inflicts Bleed 2/2. At the end of its turn it heals HP equal to the bleed potency it applied that turn.",
             "Darkness-Seal : Bloodthirst Desire": "Whole battle: -8 SP at the start of each turn, +12 SP when an attack lands. STR +2, IMG +1.",
             "Bloodthirst Desire II":            "Whole battle: -12 SP at the start of each turn, +18 SP when an attack lands. STR +3, IMG +2.",
@@ -2045,7 +2080,7 @@ def update_status(character):
 #   - names listed in KEEP_DURATION_TYPES (boss / bot special statuses)
 #   - BUFFS an enemy puts on itself (boss / bot self-buffs, e.g. Their Sacrifice, Chaosborn)
 #   - any effect dict carrying "keep_duration": True
-KEEP_DURATION_TYPES = {"bleed", "sanity_drain", "corrupted_nature", "desire_acceleration", "venti_blessing",
+KEEP_DURATION_TYPES = {"atkdown", "bleed", "sanity_drain", "corrupted_nature", "desire_acceleration", "venti_blessing",
                        "accelerate", "decelerate"}   # accelerate / decelerate = the long-lasting speed statuses
 
 
@@ -2093,8 +2128,8 @@ def apply_status(target, effect, silent=False, fresh=True):
     stack = effect.get("stack", effect.get("value", 1))
     stack = max(1, int(round(stack)))   # guard against non-integer 'value' (e.g. 1.2x multipliers) crashing range()
 
-    if t == "blind":                                   # Blind: max 6 stacks
-        stack = min(stack, BLIND_MAX - len(target.status.get("blind", [])))
+    if t in ("blind", "sanguine"):                     # Blind: max 6 stacks, Sanguine Essence: max 30
+        stack = min(stack, (BLIND_MAX if t == "blind" else SANGUINE_MAX) - len(target.status.get(t, [])))
         if stack <= 0:
             return 0
     if t == "bleed" and BLEED_SRC is not None and getattr(target, "team", None) != BLEED_SRC.team:
@@ -2985,6 +3020,18 @@ def spawn_enemy(name):
     if "Darkness-Seal_:_Bloodthirst_Desire" in pnames:   # Schwinn: STR +2, IMG +1 for the whole battle
         char.stats["str"] = char.stats.get("str", 0) + 2
         char.stats["img"] = char.stats.get("img", 0) + 1
+    if name == TAMER:
+        char.summons = []
+        char.ritual_uses = 0
+        char.hunt_unlocked = False
+        char.hunt_off = 0
+        char.overturn_off = 0
+        char.war_cry_ready_turn = -1
+        char.counters_left = 2
+        char.bleed_applied = 0
+        char._acts = 0
+        char._sang_pending = False
+        char._skip_dec = False
     if name == SCHWINN:
         char.schwinn_phase = 1
         char.bleed_applied = 0
@@ -3410,6 +3457,367 @@ def schwinn_auto_skills(c, targets, allies):
 
     schwinn_flush_hit_sp(c)
 
+# ----------- ???, THE BEAST TAMER (secret boss duo) -----------
+WOLF         = "Scarlet Wolf"
+ALPHA        = "Alpha Scarlet Wolf"
+SANGUINE_MAX = 30
+RITUAL       = "Vein Creation Ritual : Bluthund"
+WAR_CRY      = "War Cry of Desire [Blood]"
+BLOODY_HUNT  = "Bloody Hunt : Blutbad-Ansturm"
+BLOOD_SHIELD = "Blood Shield : Guard"
+ENTANGLING   = "Blood Floor : Entangling Form"
+IMPALING     = "Blood Floor : Impaling Form"
+CLASH_BEASTS = "Clash of the Beasts"
+
+def is_tamer(c):
+    return getattr(c, "name", None) == TAMER
+
+def sanguine_count(c):
+    return len(c.status.get("sanguine", []))
+
+def sanguine_mult(c):
+    return 1 + 0.05 * (sanguine_count(c) // 5)
+
+def add_sanguine(c, n):
+    if n <= 0:
+        return
+    got = apply_status(c, {"type": "sanguine", "value": 1, "duration": 999, "kind": "special", "stack": n}, silent=True)
+    if got:
+        type_text(f"{c.name} Sanguine Essence +{got} ({sanguine_count(c)}/{SANGUINE_MAX})")
+
+def spend_sanguine(c, n):
+    n = min(n, sanguine_count(c))
+    if n > 0:
+        del c.status["sanguine"][:n]
+        if not c.status["sanguine"]:
+            del c.status["sanguine"]
+        type_text(f"{c.name} spends {n} Sanguine Essence ({sanguine_count(c)}/{SANGUINE_MAX})")
+    return n
+
+def schwinn_alive():
+    return any(e.name == SCHWINN and e.is_alive() for e in enemies)
+
+def living_wolves():
+    return [e for e in enemies if e.is_alive() and e.name in (WOLF, ALPHA)]
+
+def hunt_active(c):
+    return c.hunt_unlocked and c.hunt_off <= 0 and any(w.is_alive() for w in c.summons)
+
+def tamer_say(c, line):
+    type_text(f"{c.name}: \u201c{line}\u201d")
+
+# ---- wolves ----
+def tamed_setup(w, tamer):
+    w._tamed = True
+    if w.name == WOLF:
+        w.max_hp += 10; w.hp += 10; w.max_stg += 15; w.stg += 15
+        w.stats["str"] = w.stats.get("str", 0) + 2
+        w.stats["img"] = w.stats.get("img", 0) + 2
+    elif w.name == ALPHA:
+        w.max_hp += 10; w.hp += 10; w.max_stg += 10; w.stg += 10
+        w.stats["str"] = w.stats.get("str", 0) + 3
+        w.stats["img"] = w.stats.get("img", 0) + 3
+        w.speed += 1; w.base_speed += 1
+        apply_status(w, {"type": "accelerate", "value": 1, "duration": 1, "kind": "buff", "stack": 2}, silent=True)
+    type_text(f"The Beast Tamer empowers {w.name}!")
+
+def tamed_adjust(c, skill_name, skill):
+    """The Beast Tamer: tamed wolves use upgraded versions of some skills."""
+    if not getattr(c, "_tamed", False):
+        return skill
+    s = dict(skill)
+    if skill_name == "Bite for Blood":
+        s["scale"] = {"str": 1.5, "img": 1.5}
+        s["effect"] = {"type": "bleed", "value": 4, "duration": 2, "kind": "dot", "stack": 4}
+    elif c.name == ALPHA and skill_name == "Mark for Desire [Blood]":
+        s["scale"] = {"str": 0.75, "img": 0.75}
+        s["effect"] = {"type": "desire_acceleration", "value": 2, "duration": 2, "kind": "special", "stack": 2}
+    elif c.name == ALPHA and skill_name == "Final Hunt : Bloodthirst Rush down":
+        s["scale"] = {"str": 0.75, "img": 0.75}
+        s["effect"] = [
+            {"type": "bind", "value": 3, "duration": 2, "kind": "debuff"},
+            {"type": "bleed", "value": 5, "duration": 3, "kind": "dot", "stack": 5},
+            {"type": "desire_acceleration", "value": 2, "duration": 2, "kind": "special", "stack": 2},
+        ]
+    else:
+        return skill
+    return s
+
+def force_wolf(c, skill_name, valid):
+    """Force every living wolf to use one skill: free, ignores AP / SP cost / requirements."""
+    for w in living_wolves():
+        if not valid:
+            break
+        sk = tamed_adjust(w, skill_name, skills[normalize(skill_name)])
+        w.used_skills_this_battle.add(skill_name)
+        w.skill_history.append(skill_name)
+        type_text(f"{c.name} forces {w.name} to use {skill_name}!")
+        if skill_name == "Bite for Blood":
+            t = ai_pick_target(w, valid, [], w.ai_profile)
+            if t:
+                apply_hit(w, t, sk)
+                if t.is_alive():
+                    apply_effects(t, sk.get("effect"))
+        elif skill_name == "Blood Howl":
+            w.add_sanity(sk.get("sanity_gain", 0))
+            for t in valid:
+                apply_effects(t, sk.get("effect"))
+            sb = sk.get("self_buff")
+            if sb:
+                for st in sb["stat"]:
+                    apply_temp_stat_buff(w, {"stat": st, "value": sb["value"], "duration": sb["duration"]}, show_log=False)
+                type_text(f"{w.name} howls! +{sb['value']} {'/'.join(s.upper() for s in sb['stat'])} for {sb['duration']} turn(s)")
+
+def tamer_summon(c):
+    sk = skills[normalize(RITUAL)]
+    c.ritual_uses += 1
+    c.use_sanity(sk.get("sanity", 20))
+    tamer_say(c, "Meet my creations! Scumbag\u2026")
+    spent = spend_sanguine(c, min(15, sanguine_count(c)))
+    p_alpha = 1.0 if spent >= 15 else (0.5 if spent >= 13 else 0.25)
+    name = ALPHA if random.random() < p_alpha else WOLF
+    w = spawn_enemy(name)
+    tamed_setup(w, c)
+    w.hp = max(1, int(w.max_hp * 0.65))     # summons start at 65% HP / STG (STG refills to max once staggered)
+    w.stg = int(w.max_stg * 0.65)
+    w._summoner = c
+    for ln in ("enemies", "all_characters", "turn_order"):
+        lst = globals().get(ln)
+        if isinstance(lst, list) and w not in lst:
+            lst.append(w)
+    c.summons.append(w)
+    type_text(f"{w.name} joins the battle! HP {w.hp}/{w.max_hp}  STG {w.stg}/{w.max_stg}")
+    if not c.hunt_unlocked:
+        c.hunt_unlocked = True
+        type_text("The Hunt of Blood Red Night begins! New skills unlocked.")
+
+# ---- reactive: You Bloody Hell / Blood Shield ----
+def tamer_try_dodge(c, attacker):
+    if getattr(c, "counters_left", 0) <= 0 or attacker.get_speed() <= c.get_speed():
+        return False
+    if random.random() >= 1 / 3:
+        return False
+    c.counters_left -= 1
+    type_text(f"{c.name} dodged the attack! (You Bloody Hell)")
+    tamer_say(c, "Huh? Ya dickheads are faster than I thought.")
+    return True
+
+def tamer_autocounter(c, attacker):
+    if c.counters_left <= 0 or not attacker.is_alive():
+        return
+    c.counters_left -= 1
+    sk = skills[normalize("You Bloody Hell")]
+    type_text(f"{c.name} counters with You Bloody Hell!")
+    tamer_say(c, "Don't you dare! Hahah!")
+    info = attacker.take_damage(calculate_damage(c, sk), attacker=c, is_counter=True)
+    dmg_text(attacker.name, info, attacker)
+    c.add_sanity(sk.get("sanity_gain", 0))
+    if attacker.is_alive() and not (info.get("dodged") or info.get("missed")):
+        trigger_passive("on_attack_hit", c, attacker)     # The Bleeder [Adept]
+    c._sang_pending = False
+    add_sanguine(c, 2)                                    # the skill's own gain
+    add_sanguine(c, 2)                                    # Blood Manifester
+
+def tamer_blood_shield_hit(c, attacker):
+    if schwinn_alive():
+        tamer_say(c, "What do you think you're doing, boy!?")
+    if attacker is not None and attacker.is_alive():
+        apply_status(attacker, {"type": "bleed", "value": 2, "duration": 0, "kind": "dot", "stack": 2}, silent=True)
+        type_text(f"{attacker.name} is cut by Blood Shield: Bleed 2/0")
+    add_sanguine(c, 3)
+
+# ---- turn flow ----
+def tamer_flush(c):
+    if getattr(c, "_sang_pending", False):
+        c._sang_pending = False
+        add_sanguine(c, 2)                                # Blood Manifester
+
+def tamer_turn_start(c):
+    c._acts = 0
+    c.blood_shield_active = False
+    c.is_guarding = False
+    if c.overturn_off > 0:
+        c.overturn_actions = 0
+        type_text(f"{c.name}'s Overturn I is disabled ({c.overturn_off} turn(s) left)")
+    if c.hunt_off > 0:
+        type_text(f"The Hunt of Blood Red Night is disabled ({c.hunt_off} turn(s) left)")
+    c.counters_left = 1 + c.overturn_actions
+    if c.sanity >= 55:
+        apply_status(c, {"type": "atkup", "value": 1, "duration": 1, "kind": "buff", "stack": 2}, silent=True)
+        type_text(f"{c.name} Hot-Blooded: +2 ATKUP")
+    if c.sanity <= 20:
+        apply_status(c, {"type": "atkdown", "value": 1, "duration": 3, "kind": "debuff", "stack": 1}, silent=True)
+        type_text(f"{c.name} Hidden Regret: +1 ATKDOWN for 3 turns")
+
+def tamer_bleeder_heal(c):
+    n = getattr(c, "bleed_applied", 0)
+    c.bleed_applied = 0
+    if n > 0 and c.is_alive():
+        amt = max(1, int(c.max_hp * n / 100))
+        c.heal(amt)
+        type_text(f"{c.name} The Bleeder: +{amt} HP ({n}% of max) ({c.hp}/{c.max_hp})")
+
+def tamer_choose(c, first_action, allow_free):
+    san = c.sanity
+    sg = sanguine_count(c)
+    # 1) forced Bloody Hunt: the turn after War Cry, as the FIRST action
+    if c.war_cry_ready_turn >= 0:
+        if c.turn_counter > c.war_cry_ready_turn:
+            c.war_cry_ready_turn = -1
+        elif c.turn_counter == c.war_cry_ready_turn and first_action:
+            if san >= 45:
+                return BLOODY_HUNT
+            c.war_cry_ready_turn = -1                      # SP too low: the combo fizzles
+    # 2) ritual has priority once Schwinn is dead
+    if not schwinn_alive() and c.ritual_uses < 2 and sg >= 10:
+        return RITUAL
+    # 3) Hunt of Blood Red Night skills have priority while it is active
+    if hunt_active(c):
+        if san >= 36 and c.war_cry_ready_turn < 0 and not getattr(c, "_war_cry_this_turn", False):
+            return WAR_CRY
+        if san >= 15:
+            return CLASH_BEASTS
+    # 4) normal skill set
+    opts = []
+    if allow_free:
+        opts.append(("Clash", 6 if sg < 4 else 3))
+    if sg >= 4 and san >= 15:
+        opts.append((IMPALING, 4))
+    if sg >= 3 and san >= 10:
+        if schwinn_alive():
+            if random.random() < 0.20:
+                return ENTANGLING
+        else:
+            opts.append((ENTANGLING, 2))
+    opts.append(("Guard", 1.5 if c.hp < c.max_hp * 0.4 else 1))
+    pick = random.choices([o[0] for o in opts], weights=[o[1] for o in opts])[0]
+    if pick == "Guard" and sg >= 2 and (not schwinn_alive() or random.random() < 0.70):
+        return BLOOD_SHIELD
+    return pick
+
+def _tamer_hit(c, sk, chosen):
+    landed = False
+    for t in chosen:
+        if not c.is_alive():
+            break
+        apply_hit(c, t, sk)
+        if not getattr(t, "_evaded", False):
+            landed = True
+        if t.is_alive():
+            apply_effects(t, sk.get("effect"))
+    return landed
+
+def tamer_do(c, name, valid):
+    """Runs one skill. Returns True if it ends the turn."""
+    sk = skills.get(normalize(name), {})
+    c.used_skills_this_battle.add(name)
+    c.skill_history.append(name)
+    if name == "Guard":
+        type_text(f"{c.name} uses Guard!")
+        c.is_guarding = True
+        return False
+    type_text(f"{c.name} uses {name}!")
+    if name == "Clash":
+        c.add_sanity(sk.get("sanity_gain", 0))
+        t = ai_pick_target(c, valid, [], c.ai_profile)
+        _tamer_hit(c, sk, [t])
+        apply_status(c, {"type": "atkup", "value": 1, "duration": 2, "kind": "buff", "stack": 1}, silent=True)
+        type_text(f"{c.name} gains 1 ATKUP")
+        add_sanguine(c, 2)
+    elif name == BLOOD_SHIELD:
+        c.use_sanity(sk.get("sanity", 5))
+        spend_sanguine(c, sk.get("spend_sanguine", 2))
+        c.blood_shield_active = True
+        c.is_guarding = True
+        type_text(f"{c.name} raises a Blood Shield! (x0.65 damage, attackers bleed)")
+    elif name in (ENTANGLING, IMPALING):
+        c.use_sanity(sk.get("sanity", 0))
+        spend_sanguine(c, sk.get("spend_sanguine", 0))
+        _tamer_hit(c, sk, random.sample(valid, min(3, len(valid))))
+        add_sanguine(c, 2)
+    elif name == CLASH_BEASTS:
+        c.use_sanity(sk.get("sanity", 15))
+        _tamer_hit(c, sk, random.sample(valid, min(3, len(valid))))
+        add_sanguine(c, 6)
+        force_wolf(c, "Bite for Blood", get_valid_targets(valid))
+    elif name == WAR_CRY:
+        c.add_sanity(sk.get("sanity_gain", 15))
+        tamer_say(c, "Baby, I\u2019m preying on you tonight\u2026Hahahah\u2026")
+        force_wolf(c, "Blood Howl", valid)
+        apply_effects(c, sk.get("self_effect"))
+        c.war_cry_ready_turn = c.turn_counter + 1
+        c._war_cry_this_turn = True
+    elif name == RITUAL:
+        tamer_summon(c)
+    elif name == BLOODY_HUNT:
+        c.use_sanity(sk.get("sanity", 40))
+        tamer_say(c, "FUCK THIS SHIT! IMA USE MY ULTIMATE MOVE!")
+        tamer_say(c, "TAKE THIS YOU DOGSHIT!!!")
+        landed = _tamer_hit(c, sk, list(valid))
+        add_sanguine(c, 15)
+        c.war_cry_ready_turn = -1
+        if landed:
+            tamer_say(c, "How is it? The taste of my revenge\u2026")
+            c.overturn_off = 5
+            c.hunt_off = 5
+            c._skip_dec = True
+            apply_status(c, {"type": "fragile", "value": 1, "duration": 99, "kind": "debuff", "stack": 3, "keep_duration": True}, silent=True)
+            type_text(f"{c.name} gains 3 Fragile for 99 turns (penalty)")
+            for w in living_wolves():
+                w.stg = 0
+                w.stg_broken = True
+                w.stun_state = 1
+                w.stagger_count += 1
+                type_text(f"{w.name} is staggered by the Blutbad-Ansturm!")
+        return True
+    return False
+
+def tamer_act(c, targets, allies):
+    valid = get_valid_targets(targets)
+    if not valid or not c.is_alive():
+        grant_overturn_extra_action(c, targets, allies)
+        return
+    first = c._acts == 0
+    name = tamer_choose(c, first, True)
+    if name == "Clash":                       # ACT 0: free, then a normal action follows
+        tamer_do(c, name, valid)
+        tamer_flush(c)
+        valid = get_valid_targets(targets)
+        if not valid or not c.is_alive():
+            grant_overturn_extra_action(c, targets, allies)
+            return
+        name = tamer_choose(c, first, False)
+    ended = tamer_do(c, name, valid)
+    c._acts += 1
+    tamer_flush(c)
+    if ended:
+        c.overturn_actions = 0
+    grant_overturn_extra_action(c, targets, allies)
+
+def tamer_turn(c, targets, allies):
+    global BLEED_SRC
+    outer = getattr(c, "_ai_depth", 0) == 0
+    c._ai_depth = getattr(c, "_ai_depth", 0) + 1
+    try:
+        if outer:
+            BLEED_SRC = c
+            c.bleed_applied = 0
+            c._evaded = False
+            c._sang_pending = False
+            c._war_cry_this_turn = False
+            tamer_turn_start(c)
+        tamer_act(c, targets, allies)
+    finally:
+        c._ai_depth -= 1
+        if outer:
+            BLEED_SRC = None
+            tamer_bleeder_heal(c)
+            if c._skip_dec:
+                c._skip_dec = False
+            else:
+                c.overturn_off = max(0, c.overturn_off - 1)
+                c.hunt_off = max(0, c.hunt_off - 1)
+
 def grant_overturn_extra_action(character, targets, allies):
     """Called after ANY action resolves (including Focus/Guard/heal/no-valid-target)
     so Overturn's extra actions aren't silently dropped when a non-attack action is chosen."""
@@ -3424,6 +3832,8 @@ def grant_overturn_extra_action(character, targets, allies):
 
 def enemy_ai_turn(character, targets, allies):
     global BLEED_SRC
+    if is_tamer(character):
+        return tamer_turn(character, targets, allies)
     if not is_schwinn(character):
         return _enemy_ai_turn_inner(character, targets, allies)
 
@@ -3738,6 +4148,7 @@ def _enemy_ai_turn_inner(character, targets, allies):
     character.used_skills_this_battle.add(skill_name)
     character.skill_history.append(skill_name)    # ← ADD
 
+    skill = tamed_adjust(character, skill_name, skill)
     type_text(f"{character.name} uses {skill_name}!")
     if is_schwinn(character):
         schwinn_say(character, skill_name, "before")
